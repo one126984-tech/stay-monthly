@@ -1,0 +1,741 @@
+﻿<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>매물 검색 | ZooS</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+<style>
+:root {
+  --primary: #1E4D2B;
+  --primary-light: #2D6A3F;
+  --accent: #E8A87C;
+  --bg-warm: #F8F9FA;
+  --bg-white: #FFFFFF;
+  --text-primary: #1A1A1A;
+  --text-secondary: #4B5563;
+  --text-muted: #9CA3AF;
+  --border-light: #E5E7EB;
+  --shadow-sm: 0 2px 8px rgba(0,0,0,0.04);
+  --shadow-md: 0 4px 16px rgba(0,0,0,0.06);
+  --shadow-lg: 0 8px 32px rgba(0,0,0,0.08);
+  --radius-sm: 12px;
+  --radius-md: 14px;
+  --radius-lg: 16px;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  font-family: "Pretendard", "Noto Sans KR", -apple-system, BlinkMacSystemFont, sans-serif;
+  background: var(--bg-warm); color: var(--text-primary); overflow: hidden;
+  line-height: 1.5; -webkit-font-smoothing: antialiased;
+}
+.header {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 1000;
+  background: rgba(255,255,255,0.92); backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--border-light); height: 64px;
+}
+.header-inner {
+  max-width: 1440px; margin: 0 auto; padding: 0 32px; height: 100%;
+  display: flex; align-items: center; justify-content: space-between;
+}
+.btn-header {
+  padding: 9px 18px; border-radius: 10px; font-size: 0.875rem;
+  font-weight: 600; cursor: pointer; transition: all 0.2s ease;
+  text-decoration: none; display: inline-flex; align-items: center; gap: 6px;
+  letter-spacing: -0.3px;
+}
+.btn-header-outline { border: 1.5px solid var(--primary); color: var(--primary); background: transparent; }
+.btn-header-outline:hover { background: var(--primary); color: #fff; }
+.btn-header-primary { background: var(--primary); color: #fff; border: none; box-shadow: 0 2px 8px rgba(30,77,43,0.2); }
+.btn-header-primary:hover { background: var(--primary-light); transform: translateY(-1px); }
+.list-page { display: flex; height: calc(100vh - 64px); margin-top: 64px; }
+.map-area { flex: 1; position: relative; overflow: hidden; background: #eef2f5; }
+#map { width: 100%; height: 100%; }
+.custom-pin { text-align: center; }
+.custom-pin .pin-capsule {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 7px 14px; border-radius: 24px;
+  font-size: 0.8125rem; font-weight: 700; color: #fff;
+  box-shadow: 0 3px 10px rgba(0,0,0,0.18); white-space: nowrap;
+  position: relative; cursor: pointer;
+  transition: all 0.25s cubic-bezier(0.4,0,0.2,1);
+  border: 1.5px solid rgba(255,255,255,0.25);
+}
+.custom-pin .pin-capsule:hover { transform: scale(1.1) translateY(-2px); box-shadow: 0 6px 20px rgba(0,0,0,0.22); }
+.custom-pin .pin-capsule::after {
+  content: ""; position: absolute; bottom: -5px; left: 50%; transform: translateX(-50%);
+  width: 0; height: 0; border-left: 5px solid transparent; border-right: 5px solid transparent;
+}
+.custom-pin.green .pin-capsule { background: linear-gradient(135deg, #22C55E 0%, #16A34A 100%); }
+.custom-pin.green .pin-capsule::after { border-top: 6px solid #16A34A; }
+.custom-pin.orange .pin-capsule { background: linear-gradient(135deg, #F97316 0%, #EA580C 100%); }
+.custom-pin.orange .pin-capsule::after { border-top: 6px solid #EA580C; }
+.custom-pin.active .pin-capsule { box-shadow: 0 0 0 3px rgba(249,115,22,0.25), 0 4px 12px rgba(0,0,0,0.2); }
+.list-area { width: 460px; background: var(--bg-white); border-left: 1px solid var(--border-light); display: flex; flex-direction: column; overflow: hidden; }
+.btn-add-drawer {
+  position: fixed; bottom: 28px; right: 28px; z-index: 500;
+  width: 56px; height: 56px; border-radius: 50%; background: var(--primary); color: #fff;
+  border: none; font-size: 1.75rem; cursor: pointer;
+  box-shadow: 0 4px 16px rgba(30,77,43,0.35), 0 8px 32px rgba(30,77,43,0.15);
+  display: flex; align-items: center; justify-content: center;
+  transition: all 0.3s cubic-bezier(0.4,0,0.2,1);
+}
+.btn-add-drawer:hover { transform: scale(1.08) translateY(-2px); background: var(--primary-light); box-shadow: 0 6px 24px rgba(30,77,43,0.4), 0 12px 40px rgba(30,77,43,0.2); }
+.drawer-overlay {
+  position: fixed; inset: 0; z-index: 600; background: rgba(0,0,0,0.35); backdrop-filter: blur(4px);
+  display: none; align-items: flex-end; justify-content: flex-end;
+}
+.drawer-overlay.open { display: flex; }
+.drawer {
+  width: 460px; max-width: 100%; height: 100%; background: var(--bg-white);
+  transform: translateX(100%); transition: transform 0.4s cubic-bezier(0.4,0,0.2,1);
+  display: flex; flex-direction: column; overflow: hidden;
+  box-shadow: -8px 0 40px rgba(0,0,0,0.12);
+}
+.drawer-overlay.open .drawer { transform: translateX(0); }
+.drawer-header { padding: 22px 28px; border-bottom: 1px solid var(--border-light); display: flex; align-items: center; justify-content: space-between; }
+.drawer-header h3 { font-size: 1.125rem; font-weight: 700; letter-spacing: -0.3px; }
+.drawer-close { background: none; border: none; font-size: 1.5rem; cursor: pointer; color: var(--text-muted); transition: color 0.2s; }
+.drawer-close:hover { color: var(--text-primary); }
+.drawer-body { flex: 1; overflow-y: auto; padding: 28px; }
+.drawer-field { margin-bottom: 20px; }
+.drawer-field label { display: block; font-size: 0.875rem; font-weight: 600; margin-bottom: 8px; color: var(--text-secondary); letter-spacing: -0.2px; }
+.drawer-field input, .drawer-field select {
+  width: 100%; padding: 13px 16px; border: 1.5px solid var(--border-light); border-radius: 12px;
+  font-size: 0.9375rem; font-family: inherit; background: var(--bg-white); color: var(--text-primary);
+  transition: all 0.2s ease;
+}
+.drawer-field input:focus, .drawer-field select:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(30,77,43,0.08); }
+.drawer-row { display: flex; gap: 12px; }
+.drawer-row .drawer-field { flex: 1; }
+.drawer-check { display: flex; align-items: center; gap: 10px; cursor: pointer; font-size: 0.9375rem; color: var(--text-secondary); }
+.drawer-check input { width: 20px; height: 20px; accent-color: var(--primary); }
+.btn-submit {
+  width: 100%; padding: 15px; background: var(--primary); color: #fff; border: none;
+  border-radius: 12px; font-size: 1rem; font-weight: 600; cursor: pointer;
+  transition: all 0.2s ease; letter-spacing: -0.3px;
+}
+.btn-submit:hover { background: var(--primary-light); transform: translateY(-1px); box-shadow: 0 4px 12px rgba(30,77,43,0.25); }
+.list-header { padding: 20px 24px 14px; border-bottom: 1px solid var(--border-light); flex-shrink: 0; background: var(--bg-white); position: sticky; top: 0; z-index: 100; }
+.list-count { font-size: 1.125rem; font-weight: 700; margin-bottom: 14px; letter-spacing: -0.5px; color: var(--text-primary); }
+.list-count span { color: var(--primary); font-weight: 800; }
+.filter-scroll { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: none; }
+.filter-scroll::-webkit-scrollbar { display: none; }
+.filter-chip {
+  flex-shrink: 0; padding: 8px 18px; border-radius: 24px; border: 1.5px solid var(--border-light);
+  background: var(--bg-white); font-size: 0.875rem; font-weight: 500; cursor: pointer;
+  transition: all 0.2s ease; color: var(--text-secondary); letter-spacing: -0.3px;
+}
+.filter-chip:hover { border-color: var(--primary); color: var(--primary); background: rgba(30,77,43,0.04); }
+.filter-chip.active { background: var(--primary); color: #fff; border-color: var(--primary); box-shadow: 0 2px 8px rgba(30,77,43,0.2); }
+.list-scroll { flex: 1; overflow-y: auto; padding: 16px 20px; }
+.list-scroll::-webkit-scrollbar { width: 5px; }
+.list-scroll::-webkit-scrollbar-track { background: transparent; }
+.list-scroll::-webkit-scrollbar-thumb { background: #D1D5DB; border-radius: 10px; }
+.property-card {
+  background: var(--bg-white); border: 1px solid var(--border-light); border-radius: var(--radius-lg);
+  overflow: hidden; margin-bottom: 16px; cursor: pointer;
+  transition: all 0.35s cubic-bezier(0.4,0,0.2,1); position: relative; box-shadow: var(--shadow-sm);
+}
+.property-card:hover { border-color: rgba(30,77,43,0.15); box-shadow: var(--shadow-lg); transform: translateY(-4px); }
+.property-card.highlight { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(232,168,124,0.15), var(--shadow-lg); animation: pulseHighlight 1.5s ease; }
+@keyframes pulseHighlight { 0%, 100% { box-shadow: 0 0 0 3px rgba(232,168,124,0.15), var(--shadow-lg); } 50% { box-shadow: 0 0 0 6px rgba(232,168,124,0.08), var(--shadow-lg); } }
+.property-thumb { height: 210px; position: relative; overflow: hidden; }
+.property-thumb::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to top, rgba(0,0,0,0.35) 0%, transparent 50%); }
+.badge-group { position: absolute; top: 14px; left: 14px; display: flex; gap: 6px; z-index: 5; flex-wrap: wrap; }
+.property-badge { padding: 5px 12px; border-radius: 8px; font-size: 0.6875rem; font-weight: 700; letter-spacing: -0.2px; line-height: 1.4; }
+.badge-safe { background: var(--primary); color: #fff; box-shadow: 0 2px 6px rgba(30,77,43,0.25); }
+.badge-new { background: var(--accent); color: #fff; box-shadow: 0 2px 6px rgba(232,168,124,0.3); }
+.badge-pet { background: rgba(255,255,255,0.95); color: var(--primary); border: 1.5px solid var(--primary); backdrop-filter: blur(4px); }
+.badge-direct { background: transparent; color: #8B7355; border: 1.5px solid #D4C4A8; }
+.btn-delete { position: absolute; top: 14px; right: 56px; z-index: 5; width: 30px; height: 30px; border-radius: 8px; background: rgba(239,68,68,0.9); color: #fff; border: none; font-size: 0.8125rem; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all 0.2s ease; opacity: 0; pointer-events: none; box-shadow: 0 2px 6px rgba(239,68,68,0.3); }
+.property-card:hover .btn-delete { opacity: 1; pointer-events: auto; }
+.btn-delete:hover { background: #DC2626; transform: scale(1.1); }
+.btn-wish { position: absolute; top: 14px; right: 14px; z-index: 5; width: 38px; height: 38px; border-radius: 50%; background: rgba(255,255,255,0.95); color: var(--text-muted); display: flex; align-items: center; justify-content: center; cursor: pointer; border: none; font-size: 1.125rem; transition: all 0.2s ease; box-shadow: 0 2px 8px rgba(0,0,0,0.1); backdrop-filter: blur(4px); }
+.btn-wish:hover { transform: scale(1.1); background: #fff; color: #EF4444; }
+.btn-wish.active { background: #FEE2E2; color: #EF4444; }
+.property-info { padding: 18px 20px 20px; }
+.property-title { font-size: 1.0625rem; font-weight: 700; margin-bottom: 10px; line-height: 1.45; color: var(--text-primary); letter-spacing: -0.3px; }
+.property-price-row { display: flex; align-items: baseline; gap: 10px; margin-bottom: 12px; }
+.property-price-week { font-size: 1.25rem; font-weight: 800; color: var(--primary); letter-spacing: -0.5px; }
+.property-price-month { font-size: 0.875rem; color: var(--text-muted); font-weight: 500; }
+.property-meta { display: flex; align-items: center; gap: 14px; font-size: 0.875rem; color: var(--text-secondary); }
+.property-rating { display: flex; align-items: center; gap: 5px; }
+.star { color: #FBBF24; letter-spacing: -2px; font-size: 0.9375rem; }
+.footer-section { padding: 40px 32px 28px; border-top: 1px solid var(--border-light); background: var(--bg-white); }
+.footer-inner { max-width: 1440px; margin: 0 auto; }
+.footer-top { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 24px; flex-wrap: wrap; gap: 20px; }
+.footer-logo img { height: 28px; opacity: 0.9; }
+.footer-links { display: flex; gap: 28px; flex-wrap: wrap; }
+.footer-links a { color: var(--text-secondary); font-size: 0.875rem; text-decoration: none; font-weight: 500; transition: color 0.2s ease; cursor: pointer; letter-spacing: -0.2px; }
+.footer-links a:hover { color: var(--primary); }
+.footer-middle { margin-bottom: 20px; color: var(--text-muted); font-size: 0.8125rem; line-height: 1.8; }
+.footer-bottom { color: var(--text-muted); font-size: 0.75rem; padding-top: 16px; border-top: 1px solid var(--border-light); }
+.modal-overlay { position: fixed; inset: 0; z-index: 2000; background: rgba(0,0,0,0.45); backdrop-filter: blur(6px); display: none; align-items: center; justify-content: center; padding: 24px; }
+.modal-overlay.open { display: flex; }
+.modal-box { background: var(--bg-white); border-radius: var(--radius-lg); max-width: 680px; width: 100%; max-height: 82vh; display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 24px 80px rgba(0,0,0,0.2); }
+.modal-header { padding: 22px 28px; border-bottom: 1px solid var(--border-light); display: flex; align-items: center; justify-content: space-between; }
+.modal-header h3 { font-size: 1.125rem; font-weight: 700; letter-spacing: -0.3px; }
+.modal-close { background: none; border: none; font-size: 1.5rem; cursor: pointer; color: var(--text-muted); transition: color 0.2s; }
+.modal-close:hover { color: var(--text-primary); }
+.modal-body { padding: 28px; overflow-y: auto; font-size: 0.9375rem; line-height: 1.85; color: var(--text-secondary); }
+.modal-body h4 { font-size: 1rem; font-weight: 700; margin: 24px 0 10px; color: var(--text-primary); letter-spacing: -0.3px; }
+.modal-body h4:first-child { margin-top: 0; }
+.modal-body p { margin-bottom: 14px; }
+.modal-body strong { color: var(--text-primary); font-weight: 600; }
+/* 로그인/회원가입 모달 */
+.auth-modal { position: fixed; inset: 0; z-index: 1500; background: rgba(0,0,0,0.5); backdrop-filter: blur(4px); display: none; align-items: center; justify-content: center; padding: 24px; }
+.auth-modal.open { display: flex; }
+.auth-box { background: var(--bg-white); border-radius: var(--radius-lg); max-width: 440px; width: 100%; padding: 32px; position: relative; box-shadow: 0 24px 80px rgba(0,0,0,0.2); }
+.auth-close { position: absolute; top: 16px; right: 16px; background: none; border: none; font-size: 1.5rem; cursor: pointer; color: var(--text-muted); transition: color 0.2s; }
+.auth-close:hover { color: var(--text-primary); }
+.auth-title { font-size: 1.375rem; font-weight: 700; margin-bottom: 24px; letter-spacing: -0.5px; }
+.auth-field { margin-bottom: 16px; }
+.auth-field label { display: block; font-size: 0.875rem; font-weight: 600; margin-bottom: 6px; color: var(--text-secondary); }
+.auth-field input {
+  width: 100%; padding: 13px 16px; border: 1.5px solid var(--border-light); border-radius: 12px;
+  font-size: 0.9375rem; font-family: inherit; background: var(--bg-white); color: var(--text-primary);
+  transition: all 0.2s ease;
+}
+.auth-field input:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(30,77,43,0.08); }
+.auth-field input::placeholder { color: var(--text-muted); }
+.auth-check { display: flex; align-items: flex-start; gap: 10px; margin: 20px 0; cursor: pointer; }
+.auth-check input { width: 20px; height: 20px; accent-color: var(--primary); flex-shrink: 0; margin-top: 2px; }
+.auth-check span { font-size: 0.875rem; color: var(--text-secondary); line-height: 1.5; }
+.auth-check a { color: var(--primary); text-decoration: none; font-weight: 600; }
+.auth-check a:hover { text-decoration: underline; }
+.auth-btn { width: 100%; padding: 15px; background: var(--primary); color: #fff; border: none; border-radius: 12px; font-size: 1rem; font-weight: 600; cursor: pointer; transition: all 0.2s ease; letter-spacing: -0.3px; }
+.auth-btn:hover { background: var(--primary-light); transform: translateY(-1px); box-shadow: 0 4px 12px rgba(30,77,43,0.25); }
+.auth-footer { text-align: center; margin-top: 20px; font-size: 0.875rem; color: var(--text-secondary); }
+.auth-footer a { color: var(--primary); font-weight: 600; text-decoration: none; cursor: pointer; }
+.auth-footer a:hover { text-decoration: underline; }
+/* 토스트 */
+.toast { position: fixed; top: 80px; left: 50%; transform: translateX(-50%) translateY(-20px); z-index: 3000; background: var(--primary); color: #fff; padding: 14px 28px; border-radius: 12px; font-size: 0.9375rem; font-weight: 600; box-shadow: 0 8px 24px rgba(30,77,43,0.3); opacity: 0; pointer-events: none; transition: all 0.4s cubic-bezier(0.4,0,0.2,1); }
+.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+.mobile-tabs { display: none; position: fixed; bottom: 0; left: 0; right: 0; background: rgba(255,255,255,0.95); backdrop-filter: blur(12px); border-top: 1px solid var(--border-light); z-index: 500; }
+.mobile-tab { flex: 1; padding: 14px; text-align: center; font-size: 0.875rem; font-weight: 600; cursor: pointer; border: none; background: none; color: var(--text-muted); position: relative; transition: color 0.2s; }
+.mobile-tab.active { color: var(--primary); }
+.mobile-tab.active::after { content: ""; position: absolute; top: 0; left: 25%; right: 25%; height: 3px; background: var(--primary); border-radius: 0 0 4px 4px; }
+@media (max-width: 1024px) {
+  .list-page { flex-direction: column; height: auto; min-height: calc(100vh - 64px - 52px); }
+  .map-area { height: 40vh; }
+  .list-area { width: 100%; height: 50vh; border-left: none; border-top: 1px solid var(--border-light); }
+  .drawer { width: 100%; }
+  .mobile-tabs { display: flex; }
+  .footer-top { flex-direction: column; }
+}
+@media (max-width: 640px) {
+  .map-area { display: none; }
+  .list-area { height: calc(100vh - 64px - 52px); }
+  .map-area.active { display: block; height: calc(100vh - 64px - 52px); }
+  .header-inner { padding: 0 16px; }
+}
+</style>
+</head>
+<body>
+<header class="header">
+  <div class="header-inner">
+    <a href="./index.html" style="display:flex;align-items:center;gap:8px;"><img src="./assets/images/logo_zoos_new.png" alt="ZooS" style="height:36px;"></a>
+    <div class="header-actions" id="header-actions">
+      <a href="./index.html" class="btn-header btn-header-outline">← 홈으로</a>
+      <a href="#" class="btn-header btn-header-primary" onclick="openAuthModal('login'); return false;">로그인</a>
+    </div>
+  </div>
+</header>
+
+<div class="list-page">
+  <div class="map-area" id="map-area"><div id="map"></div></div>
+  <div class="list-area" id="list-area">
+    <div class="list-header">
+      <div class="list-count">전체 <span id="property-count">0개</span>의 매물</div>
+      <div class="filter-scroll">
+        <button class="filter-chip active" data-filter="all">전체</button>
+        <button class="filter-chip" data-filter="move">한달살기</button>
+        <button class="filter-chip" data-filter="workation">주단위</button>
+        <button class="filter-chip" data-filter="pet">반려동물</button>
+      </div>
+    </div>
+    <div class="list-scroll" id="list-scroll"></div>
+  </div>
+</div>
+
+<button class="btn-add-drawer" onclick="openDrawer()" title="새 매물 등록">+</button>
+
+<div class="drawer-overlay" id="drawer-overlay" onclick="if(event.target===this)closeDrawer()">
+  <div class="drawer">
+    <div class="drawer-header"><h3>새 매물 등록</h3><button class="drawer-close" onclick="closeDrawer()">✕</button></div>
+    <div class="drawer-body">
+      <form id="add-form" onsubmit="handleAdd(event)">
+        <div class="drawer-field"><label>매물 제목</label><input type="text" id="inp-title" placeholder="예: 제주 협재 해수욕장 근처 감성 독채" required></div>
+        <div class="drawer-row">
+          <div class="drawer-field">
+            <label>지역</label>
+            <select id="inp-region" required>
+              <option value="">선택</option>
+              <option value="jeju">제주</option>
+              <option value="gangneung">강릉</option>
+              <option value="busan">부산</option>
+              <option value="yeosu">여수</option>
+              <option value="seoul">서울</option>
+              <option value="jeonju">전주</option>
+              <option value="yangyang">양양</option>
+              <option value="namhae">남해</option>
+            </select>
+          </div>
+          <div class="drawer-field">
+            <label>유형</label>
+            <select id="inp-type" required>
+              <option value="move">한달살기</option>
+              <option value="workation">주단위</option>
+              <option value="pet">반려동물</option>
+              <option value="rural">전원주택</option>
+            </select>
+          </div>
+        </div>
+        <div class="drawer-row">
+          <div class="drawer-field"><label>주 가격 (원)</label><input type="number" id="inp-week" placeholder="200000" required></div>
+          <div class="drawer-field"><label>월 가격 (원)</label><input type="number" id="inp-month" placeholder="800000" required></div>
+        </div>
+        <div class="drawer-row">
+          <div class="drawer-field">
+            <label>매물 타입</label>
+            <select id="inp-register-type">
+              <option value="direct">직접 등록</option>
+              <option value="safe">공인중개사 안심</option>
+            </select>
+          </div>
+          <div class="drawer-field" style="display:flex;align-items:flex-end;padding-bottom:8px;">
+            <label class="drawer-check"><input type="checkbox" id="inp-pet"><span>반려동물 동반 가능</span></label>
+          </div>
+        </div>
+        <button type="submit" class="btn-submit">매물 등록하기</button>
+      </form>
+    </div>
+  </div>
+</div>
+
+<div class="mobile-tabs">
+  <button class="mobile-tab active" onclick="showTab('map')">🗺️ 지도</button>
+  <button class="mobile-tab" onclick="showTab('list')">📋 리스트</button>
+</div>
+
+<!-- 로그인 모달 -->
+<div class="auth-modal" id="auth-modal-login" onclick="if(event.target===this)closeAuthModal('login')">
+  <div class="auth-box">
+    <button class="auth-close" onclick="closeAuthModal('login')">✕</button>
+    <div class="auth-title">로그인</div>
+    <form onsubmit="handleLogin(event)">
+      <div class="auth-field">
+        <label>이메일</label>
+        <input type="email" id="login-email" placeholder="email@example.com" required>
+      </div>
+      <div class="auth-field">
+        <label>비밀번호</label>
+        <input type="password" id="login-password" placeholder="••••••••" required>
+      </div>
+      <button type="submit" class="auth-btn">로그인</button>
+    </form>
+    <div class="auth-footer">
+      아직 계정이 없으신가요? <a href="#" onclick="switchToSignup(); return false;" style="color: var(--primary); font-weight: 600; cursor: pointer; text-decoration: none;">회원가입</a>
+    </div>
+  </div>
+</div>
+
+<!-- 회원가입 모달 -->
+<div class="auth-modal" id="auth-modal-signup" onclick="if(event.target===this)closeAuthModal('signup')">
+  <div class="auth-box">
+    <button class="auth-close" onclick="closeAuthModal('signup')">✕</button>
+    <div class="auth-title">회원가입</div>
+    <form onsubmit="handleSignup(event)">
+      <div class="auth-field">
+        <label>이메일 주소</label>
+        <input type="email" id="signup-email" placeholder="email@example.com" required>
+      </div>
+      <div class="auth-field">
+        <label>비밀번호</label>
+        <input type="password" id="signup-password" placeholder="8자 이상 입력" minlength="8" required>
+      </div>
+      <div class="auth-field">
+        <label>비밀번호 확인</label>
+        <input type="password" id="signup-password2" placeholder="비밀번호 재입력" minlength="8" required>
+      </div>
+      <div class="auth-field">
+        <label>휴대폰 번호</label>
+        <input type="tel" id="signup-phone" placeholder="010-0000-0000" required>
+      </div>
+      <label class="auth-check">
+        <input type="checkbox" id="signup-agree" required>
+        <span>ZooS <a href="#" onclick="openFooterModal('terms'); return false;">서비스 이용약관</a> 및 <a href="#" onclick="openFooterModal('privacy'); return false;">개인정보처리방침</a>에 동의합니다.</span>
+      </label>
+      <button type="submit" class="auth-btn">가입하기</button>
+    </form>
+    <div class="auth-footer">
+      이미 계정이 있으신가요? <a href="#" onclick="switchToLogin(); return false;" style="color: var(--primary); font-weight: 600; cursor: pointer; text-decoration: none;">로그인</a>
+    </div>
+  </div>
+</div>
+
+<!-- 토스트 -->
+<div class="toast" id="toast"></div>
+
+<!-- 푸터 모달: 회사소개 -->
+<div class="modal-overlay" id="modal-about" onclick="if(event.target===this)closeFooterModal('about')">
+  <div class="modal-box">
+    <div class="modal-header"><h3>회사소개</h3><button class="modal-close" onclick="closeFooterModal('about')">✕</button></div>
+    <div class="modal-body">
+      <h4>ZooS(주스) 소개</h4>
+      <p>ZooS(주스)는 보증금 부담 없이 자유롭게 유연한 주거 공간을 찾는 현대인들을 위한 국내 선두 단기임대 및 한달살기 플랫폼입니다. 제휴 공인중개사의 철저한 검증을 거친 '공인중개사 안심 매물'과 임대인이 직접 등록하여 수수료 거품을 뺀 '직접 등록 매물' 시스템을 동시에 제공하여, 가장 안전하고 합리적인 단기 주거 생태계를 구축해 나갑니다.</p>
+      <h4>우리의 미션</h4>
+      <p>누구나 원하는 기간만큼, 원하는 공간에서 살아볼 수 있는 자유로운 주거 문화를 만듭니다. 단기임대 시장의 정보 비대칭을 해소하고, 공인중개사와 임대인, 임차인 모두가 신뢰할 수 있는 거래 환경을 제공합니다.</p>
+      <h4>연락처</h4>
+      <p>대표 이메일: contact@zoos.com<br>사업자등록번호: 000-00-00000<br>주소: 서울특별시 강남구 테헤란로 123</p>
+    </div>
+  </div>
+</div>
+
+<!-- 푸터 모달: 이용약관 -->
+<div class="modal-overlay" id="modal-terms" onclick="if(event.target===this)closeFooterModal('terms')">
+  <div class="modal-box">
+    <div class="modal-header"><h3>이용약관</h3><button class="modal-close" onclick="closeFooterModal('terms')">✕</button></div>
+    <div class="modal-body">
+      <h4>제1조 (목적)</h4>
+      <p>본 약관은 ZooS(주스) 플랫폼이 제공하는 단기 공간 검색, 중개 및 직접 등록 서비스 이용과 관련하여 회사와 회원 간의 권리, 의무 및 책임 사항을 규정함을 목적으로 합니다.</p>
+      <h4>제2조 (회사의 면책)</h4>
+      <p>회사는 플랫폼을 통해 임대인이 '직접 등록'한 매물의 정보 및 당사자 간 직거래 계약에 대해 어떠한 보증도 하지 않으며, 거래 과정에서 발생하는 분쟁에 대한 중개 책임이 없습니다. 계약 체결 시 당사자 간 신뢰성을 충분히 검토해야 합니다.</p>
+      <h4>제3조 (회원 가입 및 관리)</h4>
+      <p>회원은 본인의 실명과 정확한 정보로 가입해야 하며, 타인의 정보를 도용할 경우 서비스 이용이 제한될 수 있습니다. 회사는 회원의 개인정보를 철저히 보호하며, 동의 없이 제3자에게 제공하지 않습니다.</p>
+      <h4>제4조 (매물 정보 및 거래)</h4>
+      <p>공인중개사 안심 매물은 제휴 공인중개사의 검증을 거친 정보이며, 직접 등록 매물은 임대인이 직접 등록한 정보입니다. 회사는 매물 정보의 정확성을 보증하지 않으며, 최종 계약은 당사자 간 별도 합의로 진행됩니다.</p>
+      <h4>제5조 (책임의 한계)</h4>
+      <p>회사는 회원 간 직접 거래로 인한 분쟁에 대해 직접적인 책임을 지지 않으나, 고객센터를 통해 중재 및 상담을 지원합니다.</p>
+    </div>
+  </div>
+</div>
+
+<!-- 푸터 모달: 개인정보 -->
+<div class="modal-overlay" id="modal-privacy" onclick="if(event.target===this)closeFooterModal('privacy')">
+  <div class="modal-box">
+    <div class="modal-header"><h3>개인정보처리방침</h3><button class="modal-close" onclick="closeFooterModal('privacy')">✕</button></div>
+    <div class="modal-body">
+      <h4>1. 수집하는 개인정보 항목</h4>
+      <p>ZooS는 서비스 제공, 회원 관리 및 매물 상담 연동을 위해 최소한의 개인정보(이름, 휴대폰 번호, 이메일 주소, 위치기반 서비스 이용 정보)를 수집합니다.</p>
+      <h4>2. 개인정보의 수집 및 이용 목적</h4>
+      <p>수집된 정보는 회원 관리, 매물 계약 상담 및 고객센터 민원 처리를 위해서만 위탁/사용되며, 이용 목적 달성 후 또는 회원 탈퇴 시 지체 없이 파기함을 원칙으로 합니다.</p>
+      <h4>3. 개인정보의 보유 및 이용 기간</h4>
+      <p>회원 탈퇴 시 즉시 파기하며, 관련 법령에 따라 일정 기간 보관이 필요한 경우 해당 기간 동안 안전하게 보관합니다.</p>
+      <h4>4. 개인정보의 제3자 제공</h4>
+      <p>원칙적으로 회원의 동의 없이 제3자에게 개인정보를 제공하지 않습니다. 다만, 법령의 규정에 의거하거나 수사 목적으로 법원의 요청이 있는 경우에는 예외로 합니다.</p>
+      <h4>5. 정보주체의 권리</h4>
+      <p>회원은 언제든지 자신의 개인정보를 조회하거나 수정할 수 있으며, 수집 및 이용에 대한 동의를 철회할 수 있습니다.</p>
+    </div>
+  </div>
+</div>
+
+<!-- 푸터 모달: 고객센터 -->
+<div class="modal-overlay" id="modal-faq" onclick="if(event.target===this)closeFooterModal('faq')">
+  <div class="modal-box">
+    <div class="modal-header"><h3>고객센터</h3><button class="modal-close" onclick="closeFooterModal('faq')">✕</button></div>
+    <div class="modal-body">
+      <h4>ZooS 고객센터는 365일 24시간 열려있습니다.</h4>
+      <p>이메일: support@zoos.com</p>
+      <h4>자주 묻는 질문 (FAQ)</h4>
+      <p><strong>Q1. 안심 매물과 직접 등록 매물은 어떻게 다른가요?</strong></p>
+      <p>A1. '안심 매물'은 제휴 중개사가 허위 매물 여부를 검증한 방이며, '직접 등록'은 임대인이 직접 올려 중개 수수료가 없는 가성비 매물입니다.</p>
+      <p><strong>Q2. 계약 취소 및 환불 규정은 어떻게 되나요?</strong></p>
+      <p>A2. 입주 7일 전 취소 시 100% 환불 가능하며, 플랫폼 내 안전 결제 시스템을 통해 보호받으실 수 있습니다. 허위 매물 발견 시 고객센터로 즉시 신고 접수 바랍니다.</p>
+      <p><strong>Q3. 반려동물 동반 가능한 매물은 어떻게 찾나요?</strong></p>
+      <p>A3. 상단 필터의 '반려동물' 버튼을 클릭하면 반려동물 동반 가능한 매물만 필터링하여 보여드립니다.</p>
+    </div>
+  </div>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<script>
+// ===== 20개 기본 매물 데이터셋 (Fallback) =====
+const DEFAULT_PROPERTY_LIST = [
+  { id: "jeju-01", region: "jeju", title: "제주 협재 해수욕장 근처 감성 독채 스테이", priceWeek: 200000, priceMonth: 800000, rating: 4.8, reviewCount: 124, type: "move", pet: false, directRegister: false, hostVerified: true, badge: "인기 TOP 1", locationDetail: "제주·협재", thumbGrad: "linear-gradient(135deg, #667eea 0%, #764ba2 100%)", lat: 33.394, lng: 126.239 },
+  { id: "gangneung-01", region: "gangneung", title: "강릉 경포호 앞 전망 좋은 아파트", priceWeek: 150000, priceMonth: 600000, rating: 4.5, reviewCount: 89, type: "workation", pet: true, directRegister: false, hostVerified: true, badge: "바로 입주 가능", locationDetail: "강릉·경포", thumbGrad: "linear-gradient(135deg, #f093fb 0%, #f5576c 100%)", lat: 37.805, lng: 128.907 },
+  { id: "busan-01", region: "busan", title: "부산 해울대 마린시티 오션뷰 오피스텔", priceWeek: 250000, priceMonth: 1000000, rating: 4.9, reviewCount: 256, type: "pet", pet: true, directRegister: false, hostVerified: true, badge: "반려동물 OK", locationDetail: "부산·해울대", thumbGrad: "linear-gradient(135deg, #4facfe 0%, #00f2fe 100%)", lat: 35.158, lng: 129.160 },
+  { id: "yeosu-01", region: "yeosu", title: "여수 엑스포역 근처 복층 오피스텔", priceWeek: 120000, priceMonth: 480000, rating: 4.3, reviewCount: 67, type: "rural", pet: false, directRegister: true, hostVerified: false, badge: "신규 등록", locationDetail: "여수·엑스포", thumbGrad: "linear-gradient(135deg, #43e97b 0%, #38f9d7 100%)", lat: 34.760, lng: 127.662 },
+  { id: "seoul-01", region: "seoul", title: "강남역 도보 5분 신축 원룸", priceWeek: 350000, priceMonth: 1400000, rating: 4.7, reviewCount: 312, type: "move", pet: false, directRegister: false, hostVerified: true, badge: "인기 TOP 3", locationDetail: "서울·강남", thumbGrad: "linear-gradient(135deg, #fa709a 0%, #fee140 100%)", lat: 37.498, lng: 127.028 },
+  { id: "jeonju-01", region: "jeonju", title: "전주 한옥마을 근처 전통 한옥", priceWeek: 180000, priceMonth: 720000, rating: 4.6, reviewCount: 156, type: "workation", pet: false, directRegister: false, hostVerified: true, badge: "바로 입주 가능", locationDetail: "전주·한옥마을", thumbGrad: "linear-gradient(135deg, #a8edea 0%, #fed6e3 100%)", lat: 35.814, lng: 127.153 },
+  { id: "yangyang-01", region: "yangyang", title: "양양 서피비치 앞 서핑 하우스", priceWeek: 160000, priceMonth: 640000, rating: 4.4, reviewCount: 98, type: "move", pet: true, directRegister: true, hostVerified: false, badge: "NEW", locationDetail: "양양·서피비치", thumbGrad: "linear-gradient(135deg, #ffecd2 0%, #fcb69f 100%)", lat: 38.086, lng: 128.665 },
+  { id: "namhae-01", region: "namhae", title: "남해 독일마을 근처 펜션", priceWeek: 140000, priceMonth: 560000, rating: 4.2, reviewCount: 45, type: "rural", pet: false, directRegister: true, hostVerified: false, badge: "", locationDetail: "남해·독일마을", thumbGrad: "linear-gradient(135deg, #d299c2 0%, #fef9d7 100%)", lat: 34.800, lng: 127.896 },
+  { id: "jeju-02", region: "jeju", title: "제주 성산 일출봉 근처 힐링 독채", priceWeek: 220000, priceMonth: 880000, rating: 4.7, reviewCount: 178, type: "move", pet: true, directRegister: false, hostVerified: true, badge: "인기 TOP 2", locationDetail: "제주·성산", thumbGrad: "linear-gradient(135deg, #89f7fe 0%, #66a6ff 100%)", lat: 33.458, lng: 126.942 },
+  { id: "gangneung-02", region: "gangneung", title: "강릉 안목핫플 근처 감성 숙소", priceWeek: 130000, priceMonth: 520000, rating: 4.3, reviewCount: 76, type: "workation", pet: false, directRegister: true, hostVerified: false, badge: "신규 등록", locationDetail: "강릉·안목", thumbGrad: "linear-gradient(135deg, #ff9a9e 0%, #fecfef 100%)", lat: 37.772, lng: 128.947 },
+  { id: "busan-02", region: "busan", title: "부산 광안리 해수욕장 오션뷰 아파트", priceWeek: 280000, priceMonth: 1120000, rating: 4.8, reviewCount: 203, type: "pet", pet: true, directRegister: false, hostVerified: true, badge: "반려동물 OK", locationDetail: "부산·광안리", thumbGrad: "linear-gradient(135deg, #a1c4fd 0%, #c2e9fb 100%)", lat: 35.153, lng: 129.118 },
+  { id: "yeosu-02", region: "yeosu", title: "여수 오동도 앞 한달살기 스테이", priceWeek: 110000, priceMonth: 440000, rating: 4.1, reviewCount: 52, type: "rural", pet: false, directRegister: true, hostVerified: false, badge: "", locationDetail: "여수·오동도", thumbGrad: "linear-gradient(135deg, #84fab0 0%, #8fd3f4 100%)", lat: 34.745, lng: 127.736 },
+  { id: "seoul-02", region: "seoul", title: "홍대입구역 1분 거리 신축 오피스텔", priceWeek: 320000, priceMonth: 1280000, rating: 4.6, reviewCount: 289, type: "move", pet: false, directRegister: false, hostVerified: true, badge: "인기 TOP 5", locationDetail: "서울·홍대", thumbGrad: "linear-gradient(135deg, #fbc2eb 0%, #a6c1ee 100%)", lat: 37.557, lng: 126.924 },
+  { id: "jeonju-02", region: "jeonju", title: "전주 덕진공원 근처 모던 한옥", priceWeek: 190000, priceMonth: 760000, rating: 4.5, reviewCount: 134, type: "workation", pet: true, directRegister: true, hostVerified: false, badge: "NEW", locationDetail: "전주·덕진공원", thumbGrad: "linear-gradient(135deg, #e0c3fc 0%, #8ec5fc 100%)", lat: 35.830, lng: 127.121 },
+  { id: "yangyang-02", region: "yangyang", title: "양양 낙산사 근처 조용한 펜션", priceWeek: 170000, priceMonth: 680000, rating: 4.3, reviewCount: 87, type: "move", pet: false, directRegister: false, hostVerified: true, badge: "", locationDetail: "양양·낙산사", thumbGrad: "linear-gradient(135deg, #f6d365 0%, #fda085 100%)", lat: 38.106, lng: 128.628 },
+  { id: "namhae-02", region: "namhae", title: "남해 보리암 근처 힐링 스테이", priceWeek: 150000, priceMonth: 600000, rating: 4.4, reviewCount: 63, type: "rural", pet: true, directRegister: true, hostVerified: false, badge: "반려동물 OK", locationDetail: "남해·보리암", thumbGrad: "linear-gradient(135deg, #ffecd2 0%, #fcb69f 100%)", lat: 34.837, lng: 127.892 },
+  { id: "jeju-03", region: "jeju", title: "제주 애월 해변 근처 감성 게스트하우스", priceWeek: 180000, priceMonth: 720000, rating: 4.5, reviewCount: 145, type: "workation", pet: false, directRegister: false, hostVerified: true, badge: "바로 입주 가능", locationDetail: "제주·애월", thumbGrad: "linear-gradient(135deg, #667eea 0%, #764ba2 100%)", lat: 33.463, lng: 126.309 },
+  { id: "gangneung-03", region: "gangneung", title: "강릉 정동진 근처 바다뷰 펜션", priceWeek: 210000, priceMonth: 840000, rating: 4.7, reviewCount: 167, type: "move", pet: true, directRegister: false, hostVerified: true, badge: "반려동물 OK", locationDetail: "강릉·정동진", thumbGrad: "linear-gradient(135deg, #4facfe 0%, #00f2fe 100%)", lat: 37.705, lng: 129.033 },
+  { id: "busan-03", region: "busan", title: "부산 송정 해수욕장 근처 서핑 하우스", priceWeek: 230000, priceMonth: 920000, rating: 4.6, reviewCount: 198, type: "pet", pet: true, directRegister: true, hostVerified: false, badge: "NEW", locationDetail: "부산·송정", thumbGrad: "linear-gradient(135deg, #43e97b 0%, #38f9d7 100%)", lat: 35.179, lng: 129.201 },
+  { id: "seoul-03", region: "seoul", title: "성수동 감성 카페거리 근처 원룸", priceWeek: 290000, priceMonth: 1160000, rating: 4.5, reviewCount: 234, type: "workation", pet: false, directRegister: true, hostVerified: false, badge: "신규 등록", locationDetail: "서울·성수동", thumbGrad: "linear-gradient(135deg, #fa709a 0%, #fee140 100%)", lat: 37.544, lng: 127.057 }
+];
+
+let propertyList = [];
+let currentFilter = "all";
+let nextId = 21;
+let map = null;
+let markers = [];
+let isLoggedIn = false;
+let currentUser = null;
+
+function loadDefaultData() {
+  propertyList = JSON.parse(JSON.stringify(DEFAULT_PROPERTY_LIST));
+}
+
+function getFiltered() {
+  if (currentFilter === "all") return propertyList;
+  if (currentFilter === "pet") return propertyList.filter(p => p.pet);
+  return propertyList.filter(p => p.type === currentFilter);
+}
+
+function getPriceDisplay(p) {
+  return "주 " + Math.round(p.priceWeek / 10000) + "만";
+}
+
+function initMap() {
+  if (map) return;
+  map = L.map("map", { zoomControl: false }).setView([36.0, 127.8], 7);
+  L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+    attribution: "&copy; OpenStreetMap contributors"
+  }).addTo(map);
+  L.control.zoom({ position: "bottomright" }).addTo(map);
+}
+
+function renderMapMarkers() {
+  if (!map) initMap();
+  markers.forEach(m => map.removeLayer(m));
+  markers = [];
+  const filtered = getFiltered();
+  filtered.forEach(p => {
+    const colorClass = p.directRegister ? "green" : "orange";
+    const html = '<div class="custom-pin ' + colorClass + '"><span class="pin-capsule">' + getPriceDisplay(p) + '</span></div>';
+    const icon = L.divIcon({ html: html, className: "", iconSize: [80, 40], iconAnchor: [40, 35] });
+    const marker = L.marker([p.lat, p.lng], { icon: icon }).addTo(map);
+    marker.on("click", () => {
+      const card = document.querySelector('[data-property-id="' + p.id + '"]');
+      if (card) {
+        document.querySelectorAll(".property-card").forEach(c => c.classList.remove("highlight"));
+        card.classList.add("highlight");
+        card.scrollIntoView({ behavior: "smooth", block: "center" });
+      }
+    });
+    markers.push(marker);
+  });
+}
+
+function renderCards() {
+  const container = document.getElementById("list-scroll");
+  const countEl = document.getElementById("property-count");
+  const filtered = getFiltered();
+  if (countEl) countEl.textContent = filtered.length + "개";
+  container.innerHTML = filtered.map(p => {
+    const fullStars = Math.floor(p.rating);
+    const stars = "★".repeat(fullStars) + "☆".repeat(5 - fullStars);
+    let badgesHtml = "";
+    if (p.hostVerified) badgesHtml += '<span class="property-badge badge-safe">✓ 공인중개사 안심</span>';
+    if (p.directRegister) badgesHtml += '<span class="property-badge badge-direct">직접 등록</span>';
+    if (p.pet) badgesHtml += '<span class="property-badge badge-pet">🐕 반려동물</span>';
+    if (p.badge === "NEW" || p.badge === "신규 등록") badgesHtml += '<span class="property-badge badge-new">NEW</span>';
+    return '<div class="property-card" data-property-id="' + p.id + '" onclick="window.location.href=\'./detail.html?id=' + p.id + '\'">' +
+      '<div class="property-thumb" style="background: ' + p.thumbGrad + ';">' +
+        '<div class="badge-group">' + badgesHtml + '</div>' +
+        '<button class="btn-delete" onclick="deleteProperty(event, \'' + p.id + '\')">✕</button>' +
+        '<button class="btn-wish" onclick="toggleWish(event, this)">🤍</button>' +
+      '</div>' +
+      '<div class="property-info">' +
+        '<div class="property-title">' + p.title + '</div>' +
+        '<div class="property-price-row">' +
+          '<span class="property-price-week">주 ' + p.priceWeek.toLocaleString() + '원</span>' +
+          '<span class="property-price-month">월 ' + p.priceMonth.toLocaleString() + '원</span>' +
+        '</div>' +
+        '<div class="property-meta">' +
+          '<span class="property-rating"><span class="star">' + stars + '</span><span>' + p.rating + ' (' + p.reviewCount + ')</span></span>' +
+          '<span>' + p.locationDetail + '</span>' +
+        '</div>' +
+      '</div>' +
+    '</div>';
+  }).join("");
+}
+
+function renderAll() {
+  renderMapMarkers();
+  renderCards();
+}
+
+function openDrawer() {
+  document.getElementById("drawer-overlay").classList.add("open");
+}
+function closeDrawer() {
+  document.getElementById("drawer-overlay").classList.remove("open");
+  document.getElementById("add-form").reset();
+}
+
+function handleAdd(e) {
+  e.preventDefault();
+  const title = document.getElementById("inp-title").value;
+  const region = document.getElementById("inp-region").value;
+  const type = document.getElementById("inp-type").value;
+  const week = parseInt(document.getElementById("inp-week").value);
+  const month = parseInt(document.getElementById("inp-month").value);
+  const regType = document.getElementById("inp-register-type").value;
+  const pet = document.getElementById("inp-pet").checked;
+  const regionNames = { jeju: "제주", gangneung: "강릉", busan: "부산", yeosu: "여수", seoul: "서울", jeonju: "전주", yangyang: "양양", namhae: "남해" };
+  const regionDetail = regionNames[region] || region;
+  const newProp = {
+    id: "new-" + nextId++, region: region, title: title, priceWeek: week, priceMonth: month,
+    rating: Math.round((3.5 + Math.random() * 1.5) * 10) / 10, reviewCount: Math.floor(Math.random() * 50),
+    type: type, pet: pet, directRegister: regType === "direct", hostVerified: regType === "safe",
+    badge: "NEW", locationDetail: regionDetail + "·신규",
+    thumbGrad: "linear-gradient(135deg, hsl(" + Math.floor(Math.random() * 360) + ", 70%, 75%), hsl(" + Math.floor(Math.random() * 360) + ", 70%, 65%))",
+    lat: 36.0 + (Math.random() - 0.5) * 4, lng: 127.8 + (Math.random() - 0.5) * 4
+  };
+  propertyList.unshift(newProp);
+  closeDrawer();
+  renderAll();
+}
+
+function deleteProperty(e, id) {
+  e.stopPropagation();
+  if (!confirm("이 매물을 삭제하시겠습니까?")) return;
+  propertyList = propertyList.filter(p => p.id !== id);
+  renderAll();
+}
+
+document.querySelectorAll(".filter-chip").forEach(chip => {
+  chip.addEventListener("click", function() {
+    document.querySelectorAll(".filter-chip").forEach(c => c.classList.remove("active"));
+    this.classList.add("active");
+    currentFilter = this.dataset.filter;
+    renderAll();
+  });
+});
+
+function toggleWish(e, btn) {
+  e.stopPropagation();
+  btn.classList.toggle("active");
+  btn.textContent = btn.classList.contains("active") ? "❤️" : "🤍";
+}
+
+function showTab(tab) {
+  const mapArea = document.getElementById("map-area");
+  const listArea = document.getElementById("list-area");
+  const tabs = document.querySelectorAll(".mobile-tab");
+  tabs.forEach(t => t.classList.remove("active"));
+  if (tab === "map") {
+    mapArea.style.display = "block"; listArea.style.display = "none";
+    tabs[0].classList.add("active");
+    if (map) setTimeout(() => map.invalidateSize(), 100);
+  } else {
+    mapArea.style.display = "none"; listArea.style.display = "flex";
+    tabs[1].classList.add("active");
+  }
+}
+
+// ===== 인증 모달 =====
+function openAuthModal(type) {
+  document.getElementById("auth-modal-" + type).classList.add("open");
+}
+function closeAuthModal(type) {
+  document.getElementById("auth-modal-" + type).classList.remove("open");
+}
+function switchToSignup() {
+  closeAuthModal("login");
+  setTimeout(() => openAuthModal("signup"), 200);
+}
+function switchToLogin() {
+  closeAuthModal("signup");
+  setTimeout(() => openAuthModal("login"), 200);
+}
+
+function handleLogin(e) {
+  e.preventDefault();
+  const email = document.getElementById("login-email").value;
+  isLoggedIn = true;
+  currentUser = { name: email.split("@")[0], email: email };
+  closeAuthModal("login");
+  showToast(currentUser.name + "님, 환영합니다!");
+  updateHeaderUI();
+}
+
+function handleSignup(e) {
+  e.preventDefault();
+  const email = document.getElementById("signup-email").value;
+  const pw = document.getElementById("signup-password").value;
+  const pw2 = document.getElementById("signup-password2").value;
+  if (pw !== pw2) {
+    showToast("비밀번호가 일치하지 않습니다.");
+    return;
+  }
+  isLoggedIn = true;
+  currentUser = { name: email.split("@")[0], email: email };
+  closeAuthModal("signup");
+  showToast("회원가입이 완료되었습니다. 환영합니다, " + currentUser.name + "님!");
+  updateHeaderUI();
+}
+
+function updateHeaderUI() {
+  const headerActions = document.getElementById("header-actions");
+  if (isLoggedIn && currentUser) {
+    headerActions.innerHTML = '<span style="font-size:0.875rem;color:#4B5563;font-weight:500;">' + currentUser.name + '님</span><a href="#" class="btn-header btn-header-outline" onclick="handleLogout(); return false;">로그아웃</a>';
+  }
+}
+
+function handleLogout() {
+  isLoggedIn = false;
+  currentUser = null;
+  showToast("로그아웃되었습니다.");
+  document.getElementById("header-actions").innerHTML = '<a href="./index.html" class="btn-header btn-header-outline">← 홈으로</a><a href="#" class="btn-header btn-header-primary" onclick="openAuthModal("login"); return false;">로그인</a>';
+}
+
+function showToast(msg) {
+  const toast = document.getElementById("toast");
+  toast.textContent = msg;
+  toast.classList.add("show");
+  setTimeout(() => toast.classList.remove("show"), 3000);
+}
+
+function openFooterModal(type) {
+  document.getElementById("modal-" + type).classList.add("open");
+}
+function closeFooterModal(type) {
+  document.getElementById("modal-" + type).classList.remove("open");
+}
+
+// ===== 초기화: 항상 20개 데이터 보장, 에러 절대 없음 =====
+document.addEventListener("DOMContentLoaded", () => {
+  loadDefaultData();
+  try {
+    const params = new URLSearchParams(window.location.search);
+    const region = params.get("region");
+    if (region && region.trim() !== "") {
+      const filtered = propertyList.filter(p => p.region === region);
+      if (filtered.length > 0) {
+        propertyList = filtered;
+        const chip = document.querySelector('[data-filter="' + region + '"]');
+        if (chip) {
+          document.querySelectorAll(".filter-chip").forEach(c => c.classList.remove("active"));
+          chip.classList.add("active");
+          currentFilter = "all";
+        }
+      }
+    }
+  } catch (e) {
+    console.log("파라미터 파싱 무시, 기본 20개 데이터 사용");
+  }
+  initMap();
+  renderAll();
+});
+</script>
+</body>
+</html>
+

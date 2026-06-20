@@ -1,0 +1,620 @@
+﻿<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ZooS - 단기임대 한달살기</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;600;700&family=Noto+Serif+KR:wght@400;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+tailwind.config = {
+  theme: {
+    extend: {
+      colors: {
+        primary: '#2D5A3D',
+        'primary-light': '#3D7A52',
+        'primary-dark': '#1E3D2A',
+        secondary: '#E8A87C',
+        'secondary-light': '#F5D0C5',
+        cream: '#FDFBF7',
+        sand: '#F5F0EB',
+        ink: '#1A1A1A',
+        ash: '#6B7280',
+        line: '#E5E7EB',
+      },
+      fontFamily: {
+        sans: ['"Noto Sans KR"', 'sans-serif'],
+        serif: ['"Noto Serif KR"', 'serif'],
+      },
+    },
+  },
+};
+</script>
+<script src="./assets/js/api.js"></script>
+<script src="./assets/js/auth.js"></script>
+<style>
+/* ===== 기본 리셋 ===== */
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { font-family: 'Noto Sans KR', sans-serif; background: #FDFBF7; color: #1A1A1A; }
+
+/* ===== 헤더 ===== */
+.header {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 50;
+  background: #fff; border-bottom: 1px solid #E5E7EB;
+  height: 64px;
+}
+.header-inner {
+  max-width: 1280px; margin: 0 auto; padding: 0 24px;
+  height: 100%; display: flex; align-items: center; justify-content: space-between;
+}
+.logo {
+  font-family: 'Noto Serif KR', serif; font-size: 1.5rem; font-weight: 700;
+  color: #2D5A3D; text-decoration: none;
+}
+.logo span { color: #E8A87C; }
+.header-actions { display: flex; align-items: center; gap: 12px; }
+.btn-header {
+  padding: 8px 16px; border-radius: 8px; font-size: 0.875rem; font-weight: 500;
+  cursor: pointer; transition: all 0.2s; text-decoration: none; display: inline-flex; align-items: center;
+}
+.btn-header-outline {
+  border: 1px solid #2D5A3D; color: #2D5A3D; background: transparent;
+}
+.btn-header-outline:hover { background: #2D5A3D; color: #fff; }
+.btn-header-primary {
+  background: #2D5A3D; color: #fff; border: none;
+}
+.btn-header-primary:hover { background: #1E3D2A; }`n.btn-header-secondary {`n  border: 1px solid #E8A87C;`n  color: #E8A87C;`n  background: transparent;`n}`n.btn-header-secondary:hover {`n  background: #E8A87C;`n  color: #fff;`n}
+
+/* ===== 히어로 섹션 ===== */
+.hero {
+  position: relative; min-height: 520px;
+  background: linear-gradient(135deg, #2D5A3D 0%, #1E3D2A 50%, #3D7A52 100%);
+  display: flex; align-items: center; justify-content: center;
+  padding: 120px 24px 80px;
+  overflow: hidden;
+}
+.hero::before {
+  content: ''; position: absolute; inset: 0;
+  background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="80" cy="20" r="40" fill="rgba(255,255,255,0.03)"/><circle cx="20" cy="80" r="30" fill="rgba(255,255,255,0.02)"/></svg>');
+  background-size: cover;
+}
+.hero-content { position: relative; z-index: 1; text-align: center; max-width: 800px; width: 100%; }
+.hero-title {
+  font-family: 'Noto Serif KR', serif; font-size: 2.5rem; font-weight: 700;
+  color: #fff; line-height: 1.3; margin-bottom: 12px;
+}
+.hero-subtitle { font-size: 1.125rem; color: rgba(255,255,255,0.8); margin-bottom: 40px; }
+
+/* ===== 검색 바 ===== */
+.search-bar {
+  background: #fff; border-radius: 16px; padding: 24px;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.2);
+}
+.search-fields { display: flex; gap: 16px; align-items: stretch; }
+.search-field { flex: 1; text-align: left; }
+.search-field label {
+  display: block; font-size: 0.75rem; font-weight: 600; color: #6B7280;
+  margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.05em;
+}
+.search-field select, .search-field input {
+  width: 100%; padding: 12px 16px; border: 1px solid #E5E7EB; border-radius: 10px;
+  font-size: 1rem; font-family: 'Noto Sans KR', sans-serif; background: #fff;
+  cursor: pointer; transition: border-color 0.2s;
+}
+.search-field select:focus, .search-field input:focus {
+  outline: none; border-color: #2D5A3D;
+}
+.btn-search {
+  background: #2D5A3D; color: #fff; border: none;
+  padding: 14px 32px; border-radius: 10px; font-size: 1rem; font-weight: 600;
+  cursor: pointer; transition: all 0.2s; display: flex; align-items: center; gap: 8px;
+}
+.btn-search:hover { background: #1E3D2A; transform: translateY(-1px); }
+
+/* ===== 카테고리 탭 ===== */
+.categories { padding: 60px 24px; max-width: 1280px; margin: 0 auto; }
+.section-title {
+  font-family: 'Noto Serif KR', serif; font-size: 1.75rem; font-weight: 700;
+  text-align: center; margin-bottom: 40px; color: #1A1A1A;
+}
+.category-grid {
+  display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px;
+}
+.category-card {
+  background: #fff; border: 1px solid #E5E7EB; border-radius: 16px;
+  padding: 32px 24px; text-align: center; cursor: pointer;
+  transition: all 0.3s; text-decoration: none; color: inherit;
+}
+.category-card:hover {
+  border-color: #2D5A3D; transform: translateY(-4px);
+  box-shadow: 0 12px 32px rgba(45,90,61,0.12);
+}
+.category-icon {
+  width: 64px; height: 64px; border-radius: 16px;
+  display: flex; align-items: center; justify-content: center;
+  margin: 0 auto 16px; font-size: 1.75rem;
+}
+.category-card:nth-child(1) .category-icon { background: #E8F5E9; }
+.category-card:nth-child(2) .category-icon { background: #FFF3E0; }
+.category-card:nth-child(3) .category-icon { background: #F3E5F5; }
+.category-card:nth-child(4) .category-icon { background: #E3F2FD; }
+.category-title { font-size: 1.125rem; font-weight: 600; margin-bottom: 6px; }
+.category-desc { font-size: 0.875rem; color: #6B7280; }
+
+/* ===== 큐레이션 섹션 ===== */
+.curation { padding: 60px 24px; background: #F5F0EB; }
+.curation-inner { max-width: 1280px; margin: 0 auto; }
+.curation-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 32px; }
+.curation-title { font-family: 'Noto Serif KR', serif; font-size: 1.75rem; font-weight: 700; }
+.curation-subtitle { font-size: 1rem; color: #6B7280; margin-top: 4px; }
+.btn-more {
+  padding: 10px 20px; border: 1px solid #2D5A3D; color: #2D5A3D;
+  border-radius: 8px; font-size: 0.875rem; font-weight: 500;
+  text-decoration: none; transition: all 0.2s;
+}
+.btn-more:hover { background: #2D5A3D; color: #fff; }
+
+/* 큐레이션 카드 스크롤 */
+.curation-scroll { display: flex; gap: 20px; overflow-x: auto; padding-bottom: 16px; scroll-snap-type: x mandatory; }
+.curation-scroll::-webkit-scrollbar { height: 6px; }
+.curation-scroll::-webkit-scrollbar-track { background: #E5E7EB; border-radius: 3px; }
+.curation-scroll::-webkit-scrollbar-thumb { background: #2D5A3D; border-radius: 3px; }
+.curation-card {
+  flex: 0 0 320px; background: #fff; border-radius: 16px; overflow: hidden;
+  box-shadow: 0 4px 16px rgba(0,0,0,0.08); scroll-snap-align: start;
+  cursor: pointer; transition: transform 0.3s;
+}
+.curation-card:hover { transform: translateY(-4px); }
+.curation-thumb {
+  height: 200px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  position: relative;
+}
+.curation-thumb::after {
+  content: ''; position: absolute; inset: 0;
+  background: linear-gradient(to top, rgba(0,0,0,0.4), transparent);
+}
+.curation-badge {
+  position: absolute; top: 16px; left: 16px; z-index: 1;
+  background: #E8A87C; color: #fff; padding: 6px 12px;
+  border-radius: 20px; font-size: 0.75rem; font-weight: 600;
+}
+.curation-info { padding: 20px; }
+.curation-location {
+  font-size: 0.875rem; color: #6B7280; margin-bottom: 6px;
+  display: flex; align-items: center; gap: 4px;
+}
+.curation-name { font-size: 1.125rem; font-weight: 600; margin-bottom: 8px; }
+.curation-price {
+  display: inline-block; background: #E8F5E9; color: #2D5A3D;
+  padding: 6px 12px; border-radius: 8px; font-size: 0.875rem; font-weight: 600;
+}
+
+/* ===== 푸터 ===== */
+.footer { background: #1A1A1A; color: #fff; padding: 48px 24px 24px; }
+.footer-inner { max-width: 1280px; margin: 0 auto; }
+.footer-top { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 32px; }
+.footer-logo { font-family: 'Noto Serif KR', serif; font-size: 1.5rem; font-weight: 700; }
+.footer-logo span { color: #E8A87C; }
+.footer-links { display: flex; gap: 32px; }
+.footer-links a { color: rgba(255,255,255,0.6); text-decoration: none; font-size: 0.875rem; transition: color 0.2s; }
+.footer-links a:hover { color: #fff; }
+.footer-bottom { border-top: 1px solid rgba(255,255,255,0.1); padding-top: 24px; text-align: center; font-size: 0.875rem; color: rgba(255,255,255,0.4); }
+
+/* ===== 모달 ===== */
+.modal-backdrop {
+  position: fixed; inset: 0; z-index: 100;
+  background: rgba(0,0,0,0.5); display: none; align-items: center; justify-content: center;
+}
+.modal-backdrop.active { display: flex; }
+.modal {
+  background: #fff; border-radius: 16px; padding: 32px;
+  max-width: 420px; width: 90%; max-height: 80vh; overflow-y: auto;
+  animation: modalIn 0.3s ease;
+}
+@keyframes modalIn {
+  from { opacity: 0; transform: scale(0.95); }
+  to { opacity: 1; transform: scale(1); }
+}
+.modal-close {
+  position: absolute; top: 16px; right: 16px;
+  background: none; border: none; font-size: 1.5rem; cursor: pointer; color: #6B7280;
+}
+.modal-title { font-size: 1.25rem; font-weight: 700; margin-bottom: 16px; }
+
+/* ===== 반응형 ===== */
+@media (max-width: 1024px) {
+  .category-grid { grid-template-columns: repeat(2, 1fr); }
+  .search-fields { flex-wrap: wrap; }
+  .search-field { min-width: calc(50% - 8px); }
+}
+
+@media (max-width: 640px) {
+  .hero-title { font-size: 1.75rem; }
+  .hero-subtitle { font-size: 1rem; }
+  .category-grid { grid-template-columns: repeat(2, 1fr); gap: 12px; }
+  .category-card { padding: 24px 16px; }
+  .curation-card { flex: 0 0 280px; }
+  .search-fields { flex-direction: column; }
+  .search-field { min-width: 100%; }
+  .btn-search { width: 100%; justify-content: center; }
+  .header-actions .btn-header-outline { display: none; }
+  .footer-top { flex-direction: column; gap: 24px; }
+  .footer-links { flex-wrap: wrap; gap: 16px; }
+}
+</style>
+</head>
+<body>
+
+<!-- ===== 헤더 ===== -->
+<header class="header">
+  <div class="header-inner">
+    <div style="display:flex;align-items:center;gap:10px;"><a href="./index.html" style="display:flex;align-items:center;gap:8px;text-decoration:none;"><img src="./assets/images/logo_zoos_new.png" alt="ZooS" style="height:32px;"><img src="./assets/images/logo_zoos_ko.png" alt="주스" style="height:28px;"></a><span style="font-size:0.875rem;color:#6B7280;letter-spacing:-0.3px;margin-left:4px;">단기임대 플랫폼</span></div>
+    <div class="header-actions" id="header-actions">
+      <a href="#" class="btn-header btn-header-outline" onclick="auth.requireAuth(() => { window.location.href = `./register.html`; }); return false;">방 올리기</a>
+      <a href="#" class="btn-header btn-header-primary" onclick="openModal('login'); return false;">로그인</a>`n      <a href="#" class="btn-header btn-header-secondary" onclick="openModal('signup'); return false;">가입하기</a>
+    </div>
+  </div>
+</header>
+
+<!-- ===== 히어로 + 검색 ===== -->
+<section class="hero">
+  <div class="hero-content">
+    <h1 class="hero-title">어디서, 얼마나 살아볼까요?</h1>
+    <p class="hero-subtitle">한달살기부터 주단위 임대까지, 나에게 딱 맞는 공간을 찾아보세요</p>
+    
+    <div class="search-bar">
+      <div class="search-fields">
+        <div class="search-field">
+          <label>지역</label>
+          <select id="search-region">
+            <option value="">전체 지역</option>
+            <option value="seoul">서울</option>
+            <option value="busan">부산</option>
+            <option value="jeju">제주</option>
+            <option value="gangneung">강릉</option>
+            <option value="yeosu">여수</option>
+            <option value="jeonju">전주</option>
+          </select>
+        </div>
+        <div class="search-field">
+          <label>기간</label>
+          <select id="search-period">
+            <option value="">기간 선택</option>
+            <option value="1week">1주</option>
+            <option value="2weeks">2주</option>
+            <option value="1month" selected>1개월 (한달살기)</option>
+            <option value="2months">2개월</option>
+            <option value="3months">3개월</option>
+            <option value="6months">6개월</option>
+            <option value="1year">1년</option>
+          </select>
+        </div>
+        <div class="search-field">
+          <label>인원</label>
+          <select id="search-guests">
+            <option value="1">1인</option>
+            <option value="2" selected>2인</option>
+            <option value="3">3인</option>
+            <option value="4">4인</option>
+            <option value="5">5인 이상</option>
+          </select>
+        </div>
+        <button class="btn-search" onclick="goToList()">
+          <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+          검색하기
+        </button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== 카테고리 ===== -->
+<section class="categories">
+  <h2 class="section-title">어떤 공간을 찾고 계신가요?</h2>
+  <div class="category-grid">
+    <a href="./list.html?type=move" class="category-card">
+      <div class="category-icon">🏠</div>
+      <div class="category-title">이사용 단기거주</div>
+      <div class="category-desc">집 구하기 전 잠시 머물 곳</div>
+    </a>
+    <a href="./list.html?type=workation" class="category-card">
+      <div class="category-icon">💻</div>
+      <div class="category-title">워케이션</div>
+      <div class="category-desc">일하며 쉬는 새로운 방식</div>
+    </a>
+    <a href="./list.html?type=pet" class="category-card">
+      <div class="category-icon">🐕</div>
+      <div class="category-title">반려동물 동반</div>
+      <div class="category-desc">함께하는 여행과 거주</div>
+    </a>
+    <a href="./list.html?type=rural" class="category-card">
+      <div class="category-icon">🌿</div>
+      <div class="category-title">전원주택 1년 체험</div>
+      <div class="category-desc">시골 삶을 경험해보세요</div>
+    </a>
+  </div>
+</section>
+
+<!-- ===== 큐레이션 ===== -->
+<section class="curation">
+  <div class="curation-inner">
+    <div class="curation-header">
+      <div>
+        <h2 class="curation-title">지금 가장 인기 있는 한달살기 스팟</h2>
+        <p class="curation-subtitle">이번 달 많은 분들이 찾아본 공간이에요</p>
+      </div>
+      <a href="./list.html" class="btn-more">전체보기 →</a>
+    </div>
+    <div class="curation-scroll">
+      <div class="curation-card" onclick="goToDetail('jeju')">
+        <div class="curation-thumb" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
+          <span class="curation-badge">인기 TOP 1</span>
+        </div>
+        <div class="curation-info">
+          <div class="curation-location">📍 제주특별자치도</div>
+          <div class="curation-name">제주 협재 해수욕장 근처 감성 독채</div>
+          <span class="curation-price">주 20만 원대 ~</span>
+        </div>
+      </div>
+      <div class="curation-card" onclick="goToDetail('gangneung')">
+        <div class="curation-thumb" style="background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);">
+          <span class="curation-badge">바로 입주 가능</span>
+        </div>
+        <div class="curation-info">
+          <div class="curation-location">📍 강원도 강릉시</div>
+          <div class="curation-name">경포호 앞 전망 좋은 아파트</div>
+          <span class="curation-price">주 15만 원대 ~</span>
+        </div>
+      </div>
+      <div class="curation-card" onclick="goToDetail('busan')">
+        <div class="curation-thumb" style="background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);">
+          <span class="curation-badge">반려동물 OK</span>
+        </div>
+        <div class="curation-info">
+          <div class="curation-location">📍 부산광역시 해운대구</div>
+          <div class="curation-name">해운대 마린시티 오션뷰</div>
+          <span class="curation-price">주 25만 원대 ~</span>
+        </div>
+      </div>
+      <div class="curation-card" onclick="goToDetail('yeosu')">
+        <div class="curation-thumb" style="background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%);">
+          <span class="curation-badge">신규 등록</span>
+        </div>
+        <div class="curation-info">
+          <div class="curation-location">📍 전라남도 여수시</div>
+          <div class="curation-name">여수 엑스포역 근처 복층 오피스텔</div>
+          <span class="curation-price">주 12만 원대 ~</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== 푸터 ===== -->
+<footer class="footer">
+  <div class="footer-inner">
+    <div class="footer-top">
+      <div class="footer-logo"><img src="./assets/images/logo_zoos.png" alt="ZooS" style="height:32px;"></div>
+      <div class="footer-links">
+        <a href="./company/about.html">회사소개</a>
+        <a href="./policy/terms.html">이용약관</a>
+        <a href="./policy/privacy.html" style="font-weight: 700;">개인정보처리방침</a>
+        <a href="./support/faq.html">고객센터</a>
+      </div>
+    </div>
+    <div class="footer-middle" style="margin-bottom: 24px; color: rgba(255,255,255,0.5); font-size: 0.813rem; line-height: 1.6;">
+      <p>(주)주스 플랫폼 | 대표자: 홍길동 | 사업자등록번호: 000-00-00000</p>
+      <p>주소: 서울특별시 강남구 테헤란로 123 | 통신판매업신고: 제 2026-서울강남-0000호</p>
+      <p>고객센터: 1544-0000 (평일 10:00 ~ 17:00, 점심시간 12:00 ~ 13:00)</p>
+    </div>
+    <div class="footer-bottom">
+      © 2026 ZooS. All rights reserved.
+    </div>
+  </div>
+</footer>
+
+<!-- ===== 로그인 모달 ===== -->
+<div class="modal-backdrop" id="modal-login">
+  <div class="modal" style="position: relative;">
+    <button class="modal-close" onclick="closeModal('login')">✕</button>
+    <h3 class="modal-title">로그인</h3>
+    <form onsubmit="handleLogin(event)">
+      <div class="search-field" style="margin-bottom: 12px;">
+        <label>이메일</label>
+        <input type="email" placeholder="email@example.com" required>
+      </div>
+      <div class="search-field" style="margin-bottom: 20px;">
+        <label>비밀번호</label>
+        <input type="password" placeholder="••••••••" required>
+      </div>
+      <button type="submit" class="btn-search" style="width: 100%; justify-content: center;">로그인</button>
+    </form>
+    <p style="text-align: center; margin-top: 16px; font-size: 0.875rem; color: #6B7280;">
+      아직 회원이 아니신가요? <span onclick="switchToSignup()" style="color: #2D5A3D; font-weight: 600; cursor: pointer; text-decoration: underline;">회원가입</span>
+    </p>
+  </div><!-- modal-login -->
+<!-- ===== 회원가입 모달 ===== -->
+<div class="modal-backdrop" id="modal-signup">
+  <div class="modal" style="position: relative;">
+    <button class="modal-close" onclick="closeModal('signup')">✕</button>
+    <h3 class="modal-title">회원가입</h3>
+    <form onsubmit="handleSignup(event)">
+      <div class="search-field" style="margin-bottom: 12px;">
+        <label>이메일 주소</label>
+        <input type="email" id="signup-email" placeholder="email@example.com" required>
+      </div>
+      <div class="search-field" style="margin-bottom: 12px;">
+        <label>비밀번호</label>
+        <input type="password" id="signup-password" placeholder="8자 이상 입력" minlength="8" required>
+      </div>
+      <div class="search-field" style="margin-bottom: 12px;">
+        <label>비밀번호 확인</label>
+        <input type="password" id="signup-password2" placeholder="비밀번호 재입력" minlength="8" required>
+      </div>
+      <div class="search-field" style="margin-bottom: 12px;">
+        <label>휴���폰 번호</label>
+        <input type="tel" id="signup-phone" placeholder="010-0000-0000" required>
+      </div>
+      <div style="margin-bottom: 20px; display: flex; align-items: flex-start; gap: 8px;">
+        <input type="checkbox" id="signup-agree" required style="margin-top: 3px; width: 16px; height: 16px; accent-color: #2D5A3D;">
+        <label for="signup-agree" style="font-size: 0.875rem; color: #6B7280; cursor: pointer;">
+          ZooS <a href="#" onclick="alert('이용약관 내용'); return false;" style="color: #2D5A3D; font-weight: 600;">서비스 이용약관</a> 및 
+          <a href="#" onclick="alert('개인정보처리방침 내용'); return false;" style="color: #2D5A3D; font-weight: 600;">개인정보처리방침</a>에 동의합니다.
+        </label>
+      </div>
+      <button type="submit" class="btn-search" style="width: 100%; justify-content: center;">가입하기</button>
+    </form>
+    <p style="text-align: center; margin-top: 16px; font-size: 0.875rem; color: #6B7280;">
+      이미 계정이 있으신가요? <span onclick="switchToLogin()" style="color: #2D5A3D; font-weight: 600; cursor: pointer; text-decoration: underline;">로그인</span>
+    </p>
+  </div>
+</div>
+
+<script>
+// ===== 동적 렌더링 =====
+document.addEventListener('DOMContentLoaded', async () => {
+  const scrollContainer = document.querySelector('.curation-scroll');
+  if (scrollContainer) {
+    try {
+      const spots = await api.getPopularSpots(4);
+      scrollContainer.innerHTML = spots.map(spot => `
+        <div class="curation-card" onclick="goToDetail('${spot.id}')">
+          <div class="curation-thumb" style="background: ${spot.thumbGrad};">
+            <span class="curation-badge">${spot.badge}</span>
+          </div>
+          <div class="curation-info">
+            <div class="curation-location">📍 ${spot.location}</div>
+            <div class="curation-name">${spot.title}</div>
+            <span class="curation-price">${spot.priceDisplay}</span>
+          </div>
+        </div>
+      `).join('');
+    } catch (err) {
+      console.error('인기 스팟 로딩 실패:', err);
+    }
+  }
+  auth.updateUI();
+});
+
+// ===== 모달 =====
+function openModal(type) {
+  document.getElementById('modal-' + type).classList.add('active');
+}
+function closeModal(type) {
+  document.getElementById('modal-' + type).classList.remove('active');
+}
+
+// ===== 검색 (검증 포함) =====
+function goToList() {
+  const region = document.getElementById('search-region').value;
+  const period = document.getElementById('search-period').value;
+  const guests = document.getElementById('search-guests').value;
+  
+  if (!region) {
+    showToast('지역을 선택해주세요.');
+    document.getElementById('search-region').focus();
+    return;
+  }
+  if (!period) {
+    showToast('기간을 선택해주세요.');
+    document.getElementById('search-period').focus();
+    return;
+  }
+  
+  let url = './list.html';
+  const params = [];
+  if (region) params.push('region=' + region);
+  if (period) params.push('period=' + period);
+  if (guests) params.push('guests=' + guests);
+  if (params.length > 0) url += '?' + params.join('&');
+  window.location.href = url;
+}
+
+// ===== 상세 페이지 이동 =====
+function goToDetail(id) {
+  window.location.href = './detail.html?id=' + encodeURIComponent(id);
+}
+
+// ===== 토스트 메시지 =====
+function showToast(message) {
+  const existing = document.querySelector('.toast-msg');
+  if (existing) existing.remove();
+  const toast = document.createElement('div');
+  toast.className = 'toast-msg';
+  toast.textContent = message;
+  toast.style.cssText = 'position:fixed;bottom:100px;left:50%;transform:translateX(-50%);background:#1A1A1A;color:#fff;padding:12px 24px;border-radius:8px;font-size:0.875rem;z-index:200;animation:toastIn 0.3s ease;';
+  document.body.appendChild(toast);
+  setTimeout(() => {
+    toast.style.animation = 'toastOut 0.3s ease';
+    setTimeout(() => toast.remove(), 300);
+  }, 2500);
+}
+
+
+// ===== 모달 전환 =====
+function switchToSignup() {
+  closeModal('login');
+  setTimeout(() => openModal('signup'), 200);
+}
+function switchToLogin() {
+  closeModal('signup');
+  setTimeout(() => openModal('login'), 200);
+}
+
+// ===== 회원가입 핸들러 =====
+function handleSignup(e) {
+  e.preventDefault();
+  const email = document.getElementById('signup-email').value;
+  const pw = document.getElementById('signup-password').value;
+  const pw2 = document.getElementById('signup-password2').value;
+  if (pw !== pw2) {
+    showToast('비밀번호가 일치하지 않습니다.');
+    return;
+  }
+  closeModal('signup');
+  showToast('회원가입이 완료되었습니다! 로그인 후 서비스를 이용해 주세요.');
+  setTimeout(() => openModal('login'), 500);
+}
+
+// ===== 로그인 핸들러 =====
+async function handleLogin(e) {
+  e.preventDefault();
+  const email = e.target.querySelector('input[type="email"]').value;
+  const password = e.target.querySelector('input[type="password"]').value;
+  try {
+    const result = await api.login(email, password);
+    auth.login(result.token, result.user);
+    closeModal('login');
+    showToast(result.user.name + '님, 환영합니다!');
+  } catch (err) {
+    showToast(err.message);
+  }
+}
+
+// 토스트 애니메이션
+const toastStyle = document.createElement('style');
+toastStyle.textContent = `
+  @keyframes toastIn { from { opacity:0; transform:translateX(-50%) translateY(20px); } to { opacity:1; transform:translateX(-50%) translateY(0); } }
+  @keyframes toastOut { from { opacity:1; transform:translateX(-50%) translateY(0); } to { opacity:0; transform:translateX(-50%) translateY(20px); } }
+`;
+document.head.appendChild(toastStyle);
+</script>
+
+</body>
+</html>
+
+
+
+
+
+
+
+
+
+
+
+
+

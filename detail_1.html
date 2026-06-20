@@ -1,0 +1,53 @@
+﻿<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <title>숙소 상세 | ZooS</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+</head>
+<body class="bg-gray-50">
+
+    <header class="bg-white border-b h-20 flex items-center justify-between px-10 sticky top-0 z-50">
+        <div class="flex items-center gap-3">
+            <span class="text-2xl font-black text-gray-800">주스(ZooS)</span>
+        </div>
+        <a href="mypage.html" class="px-6 py-2 border-2 border-emerald-600 text-emerald-700 font-bold rounded-xl hover:bg-emerald-50 transition">마이페이지</a>
+    </header>
+
+    <main class="max-w-6xl mx-auto p-10 grid md:grid-cols-3 gap-10">
+        <div class="md:col-span-2 space-y-6">
+            <img src="https://picsum.photos/800/500" class="w-full rounded-[2rem] shadow-lg">
+            <div class="bg-white p-8 rounded-[2rem] border">
+                <h2 class="text-3xl font-black mb-4">제주 협재 바다 앞 아늑한 돌담집</h2>
+                <p class="text-gray-500">📍 제주특별자치도 제주시 한림읍 협재리</p>
+            </div>
+        </div>
+
+        <div class="bg-white p-8 rounded-[2rem] shadow-xl border h-fit sticky top-28">
+            <h3 class="font-bold text-lg mb-4">입주 가능 날짜</h3>
+            <input type="text" id="date-picker" class="w-full p-4 border rounded-xl mb-4" placeholder="날짜 선택">
+            
+            <div class="space-y-4 mb-8">
+                <h3 class="font-bold">객실 선택</h3>
+                <label class="block p-4 border rounded-xl font-bold cursor-pointer hover:bg-emerald-50"><input type="radio" name="room" class="mr-3"> 독채 전부</label>
+            </div>
+
+            <button onclick="showBookingSummary()" class="w-full bg-emerald-700 text-white py-4 rounded-xl font-bold">예약 확정하기</button>
+        </div>
+    </main>
+
+    <div id="booking-modal" class="hidden fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+        <div class="bg-white p-8 rounded-[2rem] w-96 text-center">
+            <h2 class="text-2xl font-black mb-4">예약 내용을 확인하세요</h2>
+            <button onclick="location.href='mypage.html'" class="w-full bg-emerald-700 text-white py-4 rounded-xl font-bold">최종 결제</button>
+        </div>
+    </div>
+
+    <script>
+        flatpickr("#date-picker", { mode: "range", minDate: "today" });
+        function showBookingSummary() { document.getElementById('booking-modal').classList.remove('hidden'); }
+    </script>
+</body>
+</html>
