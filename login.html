@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <title>로그인 | ZooS</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-50 flex items-center justify-center min-h-screen">
+
+    <div class="bg-white p-10 rounded-[2rem] shadow-xl w-full max-w-sm border border-gray-100">
+        <h2 class="text-2xl font-black text-center mb-8">주스(ZooS) 로그인</h2>
+        
+        <form id="login-form" class="space-y-4">
+            <div>
+                <label class="block font-bold text-sm mb-1 text-gray-600">이름</label>
+                <input type="text" id="username" class="w-full p-4 border-2 rounded-2xl focus:border-emerald-500 outline-none" placeholder="이름을 입력하세요" required>
+            </div>
+            
+            <button type="submit" class="w-full bg-emerald-600 text-white py-4 rounded-2xl font-bold hover:bg-emerald-700 transition mt-4">로그인하기</button>
+        </form>
+
+        <p class="text-center text-xs text-gray-400 mt-6 font-bold">
+            ZooS는 단기 임대 플랫폼입니다.
+        </p>
+    </div>
+
+    <script>
+        document.getElementById('login-form').onsubmit = (e) => {
+            e.preventDefault();
+            const username = document.getElementById('username').value;
+            
+            // 로그인 상태 저장 (간편 로그인 방식)
+            localStorage.setItem('user', username);
+            
+            alert(`${username}님 환영합니다!`);
+            window.location.href = "index.html"; // 로그인 후 메인 화면으로 이동
+        };
+    </script>
+</body>
+</html>

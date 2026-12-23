@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="ko">
 <head>
 <meta charset="UTF-8">
@@ -6,90 +6,247 @@
 <title>회원가입 | ZooS</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;600;700&family=Noto+Serif+KR:wght@400;600;700&display=swap" rel="stylesheet">
 <script src="https://cdn.tailwindcss.com"></script>
+<script>
+tailwind.config = {
+  theme: {
+    extend: {
+      colors: {
+        primary: '#2D5A3D',
+        'primary-light': '#3D7A52',
+        'primary-dark': '#1E3D2A',
+        secondary: '#E8A87C',
+        'secondary-light': '#F5D0C5',
+        cream: '#FDFBF7',
+        sand: '#F5F0EB',
+        ink: '#1A1A1A',
+        ash: '#6B7280',
+        line: '#E5E7EB',
+      },
+      fontFamily: {
+        sans: ['"Noto Sans KR"', 'sans-serif'],
+        serif: ['"Noto Serif KR"', 'serif'],
+      },
+    },
+  },
+};
+</script>
 <script src="./assets/js/api.js"></script>
 <script src="./assets/js/auth.js"></script>
 <style>
 * { margin: 0; padding: 0; box-sizing: border-box; }
-body { font-family: 'Noto Sans KR', sans-serif; background: #FDFBF7; color: #1A1A1A; display: flex; align-items: center; justify-content: center; min-height: 100vh; padding: 24px; }
-.signup-box { background: #fff; border-radius: 16px; padding: 40px; width: 100%; max-width: 420px; box-shadow: 0 4px 20px rgba(0,0,0,0.08); }
-.signup-logo { text-align: center; margin-bottom: 32px; }
-.signup-logo img { height: 48px; }
-.signup-title { font-size: 1.5rem; font-weight: 700; text-align: center; margin-bottom: 24px; }
-.form-field { margin-bottom: 16px; }
-.form-field label { display: block; font-size: 0.875rem; font-weight: 500; margin-bottom: 6px; }
-.form-field input, .form-field select {
-  width: 100%; padding: 12px 16px; border: 1px solid #E5E7EB; border-radius: 10px;
-  font-size: 1rem; font-family: 'Noto Sans KR', sans-serif;
+body { font-family: 'Noto Sans KR', sans-serif; background: #FDFBF7; color: #1A1A1A; }
+
+.header {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 50;
+  background: #fff; border-bottom: 1px solid #E5E7EB; height: 64px;
 }
-.form-field input:focus, .form-field select:focus { outline: none; border-color: #2D5A3D; }
+.header-inner {
+  max-width: 1280px; margin: 0 auto; padding: 0 24px;
+  height: 100%; display: flex; align-items: center; justify-content: space-between;
+}
+.header-actions { display: flex; align-items: center; gap: 12px; }
+.btn-header {
+  padding: 8px 16px; border-radius: 8px; font-size: 0.875rem; font-weight: 500;
+  cursor: pointer; transition: all 0.2s; text-decoration: none; display: inline-flex; align-items: center;
+}
+.btn-header-outline { border: 1px solid #2D5A3D; color: #2D5A3D; background: transparent; }
+.btn-header-outline:hover { background: #2D5A3D; color: #fff; }
+.btn-header-primary { background: #2D5A3D; color: #fff; border: none; }
+.btn-header-primary:hover { background: #1E3D2A; }
+
+.main-content {
+  max-width: 480px; margin: 0 auto; padding: 120px 24px 60px;
+}
+.page-title {
+  font-family: 'Noto Serif KR', serif; font-size: 1.75rem; font-weight: 700;
+  margin-bottom: 8px; color: #1A1A1A; text-align: center;
+}
+.page-subtitle {
+  font-size: 1rem; color: #6B7280; margin-bottom: 32px; text-align: center;
+}
+
+.form-card {
+  background: #fff; border-radius: 16px; padding: 32px;
+  box-shadow: 0 4px 16px rgba(0,0,0,0.08);
+}
+
+.form-group {
+  margin-bottom: 20px;
+}
+.form-label {
+  display: block; font-size: 0.875rem; font-weight: 600;
+  color: #1A1A1A; margin-bottom: 6px;
+}
+.form-input {
+  width: 100%; padding: 12px 16px; border: 1px solid #E5E7EB;
+  border-radius: 10px; font-size: 1rem; font-family: 'Noto Sans KR', sans-serif;
+  background: #fff; transition: border-color 0.2s;
+}
+.form-input:focus { outline: none; border-color: #2D5A3D; }
+
 .btn-submit {
-  width: 100%; padding: 14px; background: #2D5A3D; color: #fff; border: none;
-  border-radius: 10px; font-size: 1rem; font-weight: 600; cursor: pointer; margin-top: 8px;
+  width: 100%; padding: 14px; background: #2D5A3D; color: #fff;
+  border: none; border-radius: 12px; font-size: 1rem;
+  font-weight: 600; cursor: pointer; transition: all 0.2s;
 }
 .btn-submit:hover { background: #1E3D2A; }
-.login-link { text-align: center; margin-top: 20px; font-size: 0.875rem; color: #6B7280; }
-.login-link a { color: #2D5A3D; font-weight: 600; text-decoration: none; }
-.toast { position: fixed; bottom: 40px; left: 50%; transform: translateX(-50%); background: #1A1A1A; color: #fff; padding: 12px 24px; border-radius: 8px; font-size: 0.875rem; z-index: 200; }
+.btn-submit:disabled { background: #D1D5DB; cursor: not-allowed; }
+
+.form-hint {
+  font-size: 0.8125rem; color: #DC2626; margin-top: 4px; display: none;
+}
+
+.text-link {
+  color: #2D5A3D; font-weight: 600; text-decoration: underline; cursor: pointer;
+}
 </style>
 </head>
 <body>
 
-<div class="signup-box">
-  <div class="signup-logo"><a href="./index.html"><img src="./assets/images/logo_zoos_new.png" alt="ZooS"></a></div>
-  <h1 class="signup-title">회원가입</h1>
-  <form id="signup-form">
-    <div class="form-field">
-      <label>이메일</label>
-      <input type="email" id="email" placeholder="email@example.com" required>
+<!-- ===== 헤더 ===== -->
+<header class="header">
+  <div class="header-inner">
+    <div style="display:flex;align-items:center;gap:10px;">
+      <a href="./index.html" style="display:flex;align-items:center;gap:8px;text-decoration:none;">
+        <img src="./assets/images/logo_zoos_new.png" alt="ZooS" style="height:32px;">
+        <img src="./assets/images/logo_zoos_ko.png" alt="주스" style="height:28px;">
+      </a>
+      <span style="font-size:0.875rem;color:#6B7280;margin-left:4px;">단기임대 플랫폼</span>
     </div>
-    <div class="form-field">
-      <label>비밀번호</label>
-      <input type="password" id="password" placeholder="4자 이상" minlength="4" required>
+    <div class="header-actions" id="header-actions">
+      <a href="./index.html" class="btn-header btn-header-outline">홈으로</a>
     </div>
-    <div class="form-field">
-      <label>이름</label>
-      <input type="text" id="name" placeholder="이름을 입력하세요" required>
-    </div>
-    <div class="form-field">
-      <label>회원 유형</label>
-      <select id="type">
-        <option value="user">일반 회원</option>
-        <option value="agent">공인중개사</option>
-      </select>
-    </div>
-    <button type="submit" class="btn-submit">회원가입</button>
-  </form>
-  <p class="login-link">이미 계정이 있으신가요? <a href="./index.html" onclick="openModal('login'); return false;">로그인</a></p>
+  </div>
+</header>
+
+<!-- ===== 메인 컨텐츠 ===== -->
+<div class="main-content">
+  <h1 class="page-title">회원가입</h1>
+  <p class="page-subtitle">ZooS에서 새로운 삶을 시작해 보세요</p>
+
+  <div class="form-card">
+    <form id="signup-form" onsubmit="handleSignup(event)">
+      <div class="form-group">
+        <label class="form-label">이메일</label>
+        <input type="email" id="email" class="form-input" placeholder="email@example.com" required>
+        <p class="form-hint" id="email-error"></p>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">이름</label>
+        <input type="text" id="name" class="form-input" placeholder="홍길동" required>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">휴대폰 번호</label>
+        <input type="tel" id="phone" class="form-input" placeholder="010-0000-0000" required>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">비밀번호</label>
+        <input type="password" id="password" class="form-input" placeholder="8자 이상" minlength="8" required>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">비밀번호 확인</label>
+        <input type="password" id="password2" class="form-input" placeholder="비밀번호 재입력" minlength="8" required>
+        <p class="form-hint" id="pw-error">비밀번호가 일치하지 않습니다.</p>
+      </div>
+
+      <div class="form-group" style="display:flex;align-items:flex-start;gap:8px;">
+        <input type="checkbox" id="agree" required style="margin-top:3px;width:16px;height:16px;accent-color:#2D5A3D;">
+        <label for="agree" style="font-size:0.875rem;color:#6B7280;cursor:pointer;line-height:1.4;">
+          ZooS <a href="#" onclick="alert('이용약관 내용'); return false;" style="color:#2D5A3D;font-weight:600;">서비스 이용약관</a> 및
+          <a href="#" onclick="alert('개인정보처리방침 내용'); return false;" style="color:#2D5A3D;font-weight:600;">개인정보처리방침</a>에 동의합니다.
+        </label>
+      </div>
+
+      <button type="submit" class="btn-submit" id="submitBtn">가입하기</button>
+    </form>
+
+    <p style="text-align:center;margin-top:16px;font-size:0.875rem;color:#6B7280;">
+      이미 계정이 있으신가요? <a href="./index.html#login" style="color:#2D5A3D;font-weight:600;text-decoration:underline;">로그인</a>
+    </p>
+  </div>
 </div>
 
 <script>
-function showToast(msg) {
-  const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg;
-  document.body.appendChild(t); setTimeout(() => t.remove(), 2500);
+function handleSignup(e) {
+  e.preventDefault();
+
+  const email    = document.getElementById('email').value.trim();
+  const name     = document.getElementById('name').value.trim();
+  const phone    = document.getElementById('phone').value.trim();
+  const password = document.getElementById('password').value;
+  const password2= document.getElementById('password2').value;
+  const emailErr = document.getElementById('email-error');
+  const pwErr    = document.getElementById('pw-error');
+  const btn      = document.getElementById('submitBtn');
+
+  // 초기화
+  emailErr.style.display = 'none';
+  pwErr.style.display = 'none';
+
+  // 이메일 형식
+  const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  if (!emailPattern.test(email)) {
+    emailErr.textContent = '이메일 형식이 올바르지 않습니다.';
+    emailErr.style.display = 'block';
+    return;
+  }
+
+  // 비밀번호 확인
+  if (password !== password2) {
+    pwErr.style.display = 'block';
+    return;
+  }
+
+  btn.disabled = true;
+  btn.textContent = '처리 중...';
+
+  try {
+    // 기존 사용자 목록
+    let users = [];
+    try {
+      const stored = localStorage.getItem('zoos_users');
+      if (stored) users = JSON.parse(stored);
+    } catch {}
+
+    // 중복 이메일 체크
+    if (users.find(u => u.email === email)) {
+      emailErr.textContent = '이미 가입된 이메일입니다.';
+      emailErr.style.display = 'block';
+      btn.disabled = false;
+      btn.textContent = '가입하기';
+      return;
+    }
+
+    const newUser = { email, name, phone, password, createdAt: new Date().toISOString() };
+    users.push(newUser);
+    localStorage.setItem('zoos_users', JSON.stringify(users));
+
+    // 자동 로그인
+    if (typeof auth !== 'undefined' && auth.login) {
+      auth.login('signup-token-' + Date.now(), { email, name });
+    }
+
+    alert('회원가입이 완료되었습니다! 환영합니다.');
+    window.location.href = './index.html';
+  } catch (err) {
+    console.error(err);
+    alert('오류가 발생했습니다. 다시 시도해 주세요.');
+    btn.disabled = false;
+    btn.textContent = '가입하기';
+  }
 }
 
-document.getElementById('signup-form').addEventListener('submit', async (e) => {
-  e.preventDefault();
-  const data = {
-    email: document.getElementById('email').value,
-    password: document.getElementById('password').value,
-    name: document.getElementById('name').value,
-    type: document.getElementById('type').value
-  };
-  try {
-    const result = await api.signup(data);
-    auth.login(result.token, result.user);
-    showToast('회원가입 완료! 환영합니다.');
-    setTimeout(() => window.location.href = './index.html', 1000);
-  } catch (err) {
-    showToast(err.message);
-  }
-});
+function openModal(type) {
+  // index.html로 이동하면서 해시 기반으로 로그인 모달 열기 신호 전달
+  sessionStorage.setItem('openModal', type);
+}
 </script>
 
 </body>
 </html>
-
-
